@@ -1,0 +1,1705 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FBI • Criminal Investigation Division (CID) — Editor de Comunicados Oficiais</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- html2canvas para exportação em alta resolução -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    
+    <!-- Google Fonts: Tipografia Oficial Condensada, Técnica e Caligráfica -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Alex+Brush&family=Anton&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&family=Oswald:wght@500;600;700&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        fbiSlate: '#232b32',
+                        fbiDarkBar: '#232b32',
+                        fbiPaper: '#f2f4f5',
+                        fbiField: '#e6e9ec',
+                        fbiFieldBorder: '#d2d8de',
+                    },
+                    fontFamily: {
+                        fbiLogo: ['"Anton"', '"Oswald"', 'sans-serif'],
+                        fbiHeading: ['"Oswald"', '"Inter"', 'sans-serif'],
+                        fbiSans: ['"Inter"', 'sans-serif'],
+                        fbiMono: ['"IBM Plex Mono"', 'monospace'],
+                        fbiSign: ['"Alex Brush"', 'cursive'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Barra de rolagem discreta */
+        ::-webkit-scrollbar {
+            width: 7px;
+            height: 7px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #14191e;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #36414b;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #52616e;
+        }
+
+        /* Textura sutil de papel ofício oficial */
+        .official-paper-texture {
+            background-color: #f2f4f5;
+            background-image: 
+                radial-gradient(rgba(35, 43, 50, 0.025) 1px, transparent 0),
+                linear-gradient(180deg, rgba(255,255,255,0.48) 0%, rgba(230,233,236,0.28) 100%);
+            background-size: 16px 16px, 100% 100%;
+        }
+
+        /* Dimensões reais de página A4 (96 DPI: 794px x 1123px -> 210mm x 297mm) */
+        .a4-sheet {
+            width: 794px;
+            height: 1123px;
+            background-color: #232b32; /* Moldura externa escura oficial */
+            padding: 24px;
+            box-sizing: border-box;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7);
+            position: relative;
+            flex-shrink: 0;
+        }
+
+        .a4-inner-page {
+            width: 100%;
+            height: 100%;
+            border: 1px solid #b8c0c7;
+            padding: 32px 38px 26px 38px;
+            box-sizing: border-box;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* Caixa de texto oficial com relevo sutil */
+        .official-field-box {
+            background-color: #e6e9ec;
+            border: 1px solid #d5dbe0;
+            box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.85), 0 1px 1px rgba(35, 43, 50, 0.04);
+        }
+
+        /* Impressão nativa A4 impecável sem cortes */
+        @media print {
+            @page {
+                size: A4 portrait;
+                margin: 0;
+            }
+            html, body {
+                background: #ffffff !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                overflow: visible !important;
+                height: auto !important;
+            }
+            #editor-sidebar, #preview-toolbar, #toast-notification {
+                display: none !important;
+            }
+            #preview-main {
+                position: static !important;
+                width: 100% !important;
+                height: auto !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                background: transparent !important;
+                overflow: visible !important;
+                display: block !important;
+            }
+            #pages-zoom-container {
+                transform: none !important;
+                width: 100% !important;
+                gap: 0 !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                display: block !important;
+            }
+            .a4-sheet {
+                width: 210mm !important;
+                height: 297mm !important;
+                padding: 6.35mm !important;
+                margin: 0 !important;
+                box-shadow: none !important;
+                page-break-after: always !important;
+                break-after: page !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            .a4-sheet:last-child {
+                page-break-after: auto !important;
+                break-after: auto !important;
+            }
+        }
+    </style>
+</head>
+<body class="bg-[#12161a] text-slate-100 font-fbiSans antialiased selection:bg-slate-600 selection:text-white">
+
+    <!-- Notificação Toast (Substitui alert()) -->
+    <div id="toast-notification" class="fixed bottom-5 right-5 z-50 transform translate-y-24 opacity-0 transition-all duration-300 pointer-events-none">
+        <div class="bg-[#232b32] border border-slate-500/70 text-white px-4 py-3 rounded-lg shadow-2xl flex items-center gap-3">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+            <p id="toast-text" class="text-xs font-medium tracking-wide"></p>
+        </div>
+    </div>
+
+    <!-- Layout Principal Split-Screen -->
+    <div class="min-h-screen flex flex-col lg:flex-row">
+
+        <!-- ===================================================================== -->
+        <!-- PAINEL ESQUERDO: EDITOR DE COMUNICADO OFICIAL À IMPRENSA              -->
+        <!-- ===================================================================== -->
+        <aside id="editor-sidebar" class="w-full lg:w-[465px] xl:w-[505px] bg-[#181e24] border-b lg:border-b-0 lg:border-r border-slate-700/70 flex flex-col lg:h-screen lg:sticky lg:top-0 z-20 shadow-2xl">
+            
+            <!-- Cabeçalho do Painel -->
+            <div class="px-5 py-4 bg-[#232b32] border-b border-slate-700 flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div class="bg-[#f2f4f5] text-[#232b32] font-fbiLogo font-bold text-xl px-2 py-0.5 rounded-sm tracking-wide">
+                        FBI
+                    </div>
+                    <div>
+                        <h1 class="text-sm font-bold tracking-wider uppercase text-white">Comunicado Oficial • CID</h1>
+                        <p class="text-[11px] text-slate-400">Divulgação Pública &amp; Imprensa • Multi-Página A4</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <button type="button" onclick="resetToWhitmoreTemplate()" title="Restaurar Modelo Caso Charles Whitmore" class="text-[11px] px-2.5 py-1.5 rounded bg-slate-700/80 hover:bg-slate-600 text-slate-100 transition font-medium cursor-pointer">
+                        Restaurar Caso
+                    </button>
+                    <button type="button" onclick="clearAllFields()" title="Limpar Todos os Campos" class="text-[11px] px-2.5 py-1.5 rounded bg-slate-800 hover:bg-red-900/50 text-slate-300 hover:text-red-200 border border-slate-700 transition cursor-pointer">
+                        Limpar
+                    </button>
+                </div>
+            </div>
+
+            <!-- Navegação por 4 Abas -->
+            <nav class="grid grid-cols-4 bg-[#14191e] border-b border-slate-700/80 text-[10px] font-semibold uppercase tracking-wider">
+                <button type="button" onclick="switchTab('header')" id="tab-btn-header" class="tab-btn py-3 px-1 border-b-2 border-sky-400 text-white bg-[#1d242b] transition cursor-pointer">
+                    1. Cabeçalho &amp; Caso
+                </button>
+                <button type="button" onclick="switchTab('narrative')" id="tab-btn-narrative" class="tab-btn py-3 px-1 border-b-2 border-transparent text-slate-400 hover:text-slate-200 transition cursor-pointer">
+                    2. Texto &amp; Evidências
+                </button>
+                <button type="button" onclick="switchTab('suspect')" id="tab-btn-suspect" class="tab-btn py-3 px-1 border-b-2 border-transparent text-slate-400 hover:text-slate-200 transition cursor-pointer">
+                    3. Ficha do Suspeito
+                </button>
+                <button type="button" onclick="switchTab('closing')" id="tab-btn-closing" class="tab-btn py-3 px-1 border-b-2 border-transparent text-slate-400 hover:text-slate-200 transition cursor-pointer">
+                    4. Orientações &amp; Rodapé
+                </button>
+            </nav>
+
+            <!-- Conteúdo das Abas (Rolável) -->
+            <div class="flex-1 overflow-y-auto p-5 space-y-5">
+
+                <!-- =============================================================== -->
+                <!-- ABA 1: CABEÇALHO & METADADOS DO CASO                            -->
+                <!-- =============================================================== -->
+                <div id="tab-panel-header" class="tab-panel space-y-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-300 mb-1.5">Título do Documento</label>
+                            <input type="text" id="field-doc-title" value="COMUNICADO OFICIAL" oninput="handleInput()"
+                                class="w-full bg-[#111519] border border-slate-700 focus:border-sky-400 rounded-lg px-3 py-2 text-xs font-bold uppercase text-white outline-none transition">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-300 mb-1.5">Subtítulo da Divisão</label>
+                            <input type="text" id="field-doc-subtitle" value="UNIDADE DE INVESTIGATIVA (CID) — COMUNICAÇÃO PÚBLICA" oninput="handleInput()"
+                                class="w-full bg-[#111519] border border-slate-700 focus:border-sky-400 rounded-lg px-3 py-2 text-xs uppercase text-white outline-none transition">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-300 mb-1.5">Caso / Referência Investigativa</label>
+                        <input type="text" id="field-caso" value="Homicídio de Charles Whitmore — Biscayne Bank (18/11/2026)" oninput="handleInput()"
+                            class="w-full bg-[#111519] border border-slate-700 focus:border-sky-400 rounded-lg px-3.5 py-2 text-xs font-semibold text-white outline-none transition">
+                    </div>
+
+                    <div>
+                        <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-300 mb-1.5">Unidade Emissora / Setor</label>
+                        <input type="text" id="field-unidade" value="Criminal Investigation Division (CID) — Setor de Investigação Criminal" oninput="handleInput()"
+                            class="w-full bg-[#111519] border border-slate-700 focus:border-sky-400 rounded-lg px-3.5 py-2 text-xs text-white outline-none transition">
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-300 mb-1.5">Responsável pelo Relatório</label>
+                            <input type="text" id="field-responsavel" value="Melissa" oninput="handleInput()"
+                                class="w-full bg-[#111519] border border-slate-700 focus:border-sky-400 rounded-lg px-3 py-2 text-xs font-semibold text-white outline-none transition">
+                        </div>
+
+                        <div>
+                            <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-300 mb-1.5">Data de Emissão</label>
+                            <input type="text" id="field-data" value="22 de Novembro de 2026" oninput="handleInput()"
+                                class="w-full bg-[#111519] border border-slate-700 focus:border-sky-400 rounded-lg px-3 py-2 text-xs text-white outline-none transition">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-300 mb-1.5">Classificação</label>
+                        <input type="text" id="field-classificacao" value="DIVULGAÇÃO PÚBLICA / IMPRENSA" oninput="handleInput()"
+                            class="w-full bg-[#111519] border border-slate-700 focus:border-sky-400 rounded-lg px-3.5 py-2 text-xs font-bold uppercase text-white outline-none transition">
+                        <div class="flex flex-wrap gap-1.5 mt-2">
+                            <button type="button" onclick="setClassificacao('DIVULGAÇÃO PÚBLICA / IMPRENSA')" class="text-[10px] px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 uppercase cursor-pointer">Divulgação Pública</button>
+                            <button type="button" onclick="setClassificacao('COMUNICADO URGENTE • PROCURADO')" class="text-[10px] px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 text-amber-300 uppercase cursor-pointer">Comunicado Urgente</button>
+                            <button type="button" onclick="setClassificacao('NOTA OFICIAL À IMPRENSA')" class="text-[10px] px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 uppercase cursor-pointer">Nota Oficial</button>
+                        </div>
+                    </div>
+
+                    <div class="pt-2 border-t border-slate-700/80">
+                        <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-300 mb-1.5">Saudação / Destinatário (Redação)</label>
+                        <input type="text" id="field-saudacao" value="Prezada responsável pela redação," oninput="handleInput()"
+                            class="w-full bg-[#111519] border border-slate-700 focus:border-sky-400 rounded-lg px-3.5 py-2 text-xs font-medium text-white outline-none transition">
+                    </div>
+                </div>
+
+                <!-- =============================================================== -->
+                <!-- ABA 2: TEXTO DO COMUNICADO & EVIDÊNCIAS PERICIAIS               -->
+                <!-- =============================================================== -->
+                <div id="tab-panel-narrative" class="tab-panel hidden space-y-4">
+                    <div class="flex items-center justify-between bg-[#232b32]/80 border border-slate-700/70 rounded-lg px-3.5 py-2.5">
+                        <div>
+                            <p class="text-xs font-semibold text-white">Paginação Automática Ativa</p>
+                            <p class="text-[10px] text-slate-400">Textos extensos fluem para Página 2+ automaticamente</p>
+                        </div>
+                        <span id="sidebar-page-badge" class="text-[11px] font-fbiMono bg-sky-500/20 text-sky-300 border border-sky-500/30 px-2.5 py-0.5 rounded-full">
+                            1 Página A4
+                        </span>
+                    </div>
+
+                    <!-- Seção 1 -->
+                    <div>
+                        <div class="flex items-center justify-between mb-1.5">
+                            <label class="text-[11px] font-bold uppercase tracking-wider text-slate-200">1. Apresentação e Objeto do Comunicado</label>
+                            <span id="count-sec1" class="text-[10px] font-fbiMono text-slate-400">0 car.</span>
+                        </div>
+                        <textarea id="field-sec1" rows="6" oninput="handleInput()"
+                            class="w-full bg-[#111519] border border-slate-700 focus:border-sky-400 rounded-lg p-3 text-xs leading-relaxed text-white outline-none transition resize-y"></textarea>
+                    </div>
+
+                    <!-- Seção 2 -->
+                    <div>
+                        <div class="flex items-center justify-between mb-1.5">
+                            <label class="text-[11px] font-bold uppercase tracking-wider text-slate-200">2. Dinâmica Preliminar e Evidências Periciais</label>
+                            <span id="count-sec2" class="text-[10px] font-fbiMono text-slate-400">0 car.</span>
+                        </div>
+                        <textarea id="field-sec2" rows="6" oninput="handleInput()"
+                            class="w-full bg-[#111519] border border-slate-700 focus:border-sky-400 rounded-lg p-3 text-xs leading-relaxed text-white outline-none transition resize-y"></textarea>
+                    </div>
+
+                    <!-- Seções Extras Opcionais -->
+                    <div class="pt-3 border-t border-slate-700/80 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-200">Seções Complementares (Opcional)</h3>
+                                <p class="text-[10px] text-slate-400">Adicione cronologia, esclarecimentos ou anexos extras</p>
+                            </div>
+                            <button type="button" onclick="addExtraSection()" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-[11px] font-semibold uppercase tracking-wider transition cursor-pointer">
+                                + Nova Seção
+                            </button>
+                        </div>
+                        <div id="extra-sections-editor" class="space-y-3"></div>
+                    </div>
+                </div>
+
+                <!-- =============================================================== -->
+                <!-- ABA 3: FICHA DE IDENTIFICAÇÃO DO SUSPEITO (PROCURADO)           -->
+                <!-- =============================================================== -->
+                <div id="tab-panel-suspect" class="tab-panel hidden space-y-4">
+                    <label class="flex items-center justify-between p-3 rounded-lg bg-[#232b32]/90 border border-slate-600/80 cursor-pointer shadow">
+                        <div>
+                            <p class="text-xs font-bold uppercase tracking-wide text-white">Exibir Seção 3 — Ficha do Suspeito</p>
+                            <p class="text-[10px] text-slate-400">Apresenta quadro de identificação física e tatuagens</p>
+                        </div>
+                        <input type="checkbox" id="chk-show-suspect" checked onchange="handleInput()" class="w-4 h-4 accent-sky-400 cursor-pointer">
+                    </label>
+
+                    <div>
+                        <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-300 mb-1.5">Texto Introdutório da Identificação</label>
+                        <input type="text" id="field-suspect-intro" value="No decorrer da investigação, o suspeito foi identificado como:" oninput="handleInput()"
+                            class="w-full bg-[#111519] border border-slate-700 focus:border-sky-400 rounded-lg px-3 py-2 text-xs text-white outline-none transition">
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                        <div class="sm:col-span-2">
+                            <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-300 mb-1">Nome do Suspeito</label>
+                            <input type="text" id="field-suspect-name" value="Andrew Varkov" oninput="handleInput()"
+                                class="w-full bg-[#111519] border border-slate-700 focus:border-sky-400 rounded-lg px-3 py-2 text-xs font-bold text-white outline-none transition">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-300 mb-1">Idade</label>
+                            <input type="text" id="field-suspect-age" value="19 anos" oninput="handleInput()"
+                                class="w-full bg-[#111519] border border-slate-700 focus:border-sky-400 rounded-lg px-3 py-2 text-xs text-white outline-none transition">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-300 mb-1">Status / Situação Oficial</label>
+                        <input type="text" id="field-suspect-status" value="PROCURADO • SUSPEITO IDENTIFICADO" oninput="handleInput()"
+                            class="w-full bg-[#111519] border border-slate-700 focus:border-sky-400 rounded-lg px-3 py-2 text-xs font-bold uppercase text-amber-300 outline-none transition">
+                    </div>
+
+                    <!-- Grade de Características Físicas -->
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="block text-[10.5px] font-semibold uppercase tracking-wider text-slate-300 mb-1">Altura Aproximada</label>
+                            <input type="text" id="field-suspect-height" value="1,77 m a 1,79 m" oninput="handleInput()"
+                                class="w-full bg-[#111519] border border-slate-700 focus:border-sky-400 rounded-lg px-3 py-2 text-xs text-white outline-none transition">
+                        </div>
+                        <div>
+                            <label class="block text-[10.5px] font-semibold uppercase tracking-wider text-slate-300 mb-1">Peso Aproximado</label>
+                            <input type="text" id="field-suspect-weight" value="73 kg" oninput="handleInput()"
+                                class="w-full bg-[#111519] border border-slate-700 focus:border-sky-400 rounded-lg px-3 py-2 text-xs text-white outline-none transition">
+                        </div>
+                        <div>
+                            <label class="block text-[10.5px] font-semibold uppercase tracking-wider text-slate-300 mb-1">Cabelos</label>
+                            <input type="text" id="field-suspect-hair" value="Castanhos escuros" oninput="handleInput()"
+                                class="w-full bg-[#111519] border border-slate-700 focus:border-sky-400 rounded-lg px-3 py-2 text-xs text-white outline-none transition">
+                        </div>
+                        <div>
+                            <label class="block text-[10.5px] font-semibold uppercase tracking-wider text-slate-300 mb-1">Olhos</label>
+                            <input type="text" id="field-suspect-eyes" value="Castanhos" oninput="handleInput()"
+                                class="w-full bg-[#111519] border border-slate-700 focus:border-sky-400 rounded-lg px-3 py-2 text-xs text-white outline-none transition">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-300 mb-1">Sinais Particulares / Tatuagens</label>
+                        <textarea id="field-suspect-tattoos" rows="3" oninput="handleInput()"
+                            class="w-full bg-[#111519] border border-slate-700 focus:border-sky-400 rounded-lg p-2.5 text-xs leading-relaxed text-white outline-none transition resize-y">Tatuagens extensas, principalmente no braço e ombro esquerdos, além do antebraço e ombro direitos.</textarea>
+                    </div>
+
+                    <!-- Upload Opcional de Fotografia / Retrato Falado -->
+                    <div class="p-3.5 rounded-lg bg-[#111519] border border-slate-700/90 space-y-2.5">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-[11px] font-bold uppercase tracking-wider text-slate-200">Quadro de Fotografia / Retrato</p>
+                                <p class="text-[10px] text-slate-400">Opcional: anexe foto de identificação ou exiba quadro padrão</p>
+                            </div>
+                            <input type="checkbox" id="chk-show-photo" checked onchange="handleInput()" class="w-4 h-4 accent-sky-400 cursor-pointer">
+                        </div>
+
+                        <div class="flex items-center gap-2 pt-1">
+                            <label class="flex-1 py-2 px-3 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-center text-[11px] font-medium text-slate-200 cursor-pointer transition">
+                                <span>Selecionar Imagem (JPG/PNG)</span>
+                                <input type="file" id="input-suspect-photo" accept="image/*" onchange="handlePhotoUpload(event)" class="hidden">
+                            </label>
+                            <button type="button" id="btn-remove-photo" onclick="removeSuspectPhoto()" class="hidden py-2 px-3 rounded-lg bg-red-950/60 hover:bg-red-800/70 border border-red-800/60 text-[11px] text-red-200 cursor-pointer">
+                                Remover
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Características Adicionais Personalizadas -->
+                    <div class="pt-2 border-t border-slate-700/80 space-y-2">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-300">Características Extras (Opcional)</span>
+                            <button type="button" onclick="addSuspectTrait()" class="text-[11px] text-sky-400 hover:text-sky-300 font-semibold cursor-pointer">+ Adicionar Detalhe</button>
+                        </div>
+                        <div id="suspect-traits-editor" class="space-y-2"></div>
+                    </div>
+                </div>
+
+                <!-- =============================================================== -->
+                <!-- ABA 4: ORIENTAÇÕES À IMPRENSA, ASSINATURA & NOTA LEGAL          -->
+                <!-- =============================================================== -->
+                <div id="tab-panel-closing" class="tab-panel hidden space-y-4">
+                    
+                    <div>
+                        <div class="flex items-center justify-between mb-1.5">
+                            <label class="text-[11px] font-bold uppercase tracking-wider text-slate-200">4. Andamento e Solicitação de Divulgação</label>
+                            <span id="count-sec4" class="text-[10px] font-fbiMono text-slate-400">0 car.</span>
+                        </div>
+                        <textarea id="field-sec4" rows="6" oninput="handleInput()"
+                            class="w-full bg-[#111519] border border-slate-700 focus:border-sky-400 rounded-lg p-3 text-xs leading-relaxed text-white outline-none transition resize-y"></textarea>
+                    </div>
+
+                    <div>
+                        <label class="block text-[11px] font-bold uppercase tracking-wider text-amber-300 mb-1.5">Alerta de Segurança Pública &amp; Canal de Denúncias</label>
+                        <textarea id="field-alert-box" rows="3" oninput="handleInput()"
+                            class="w-full bg-[#111519] border border-amber-500/40 focus:border-amber-400 rounded-lg p-3 text-xs leading-relaxed text-white outline-none transition resize-y"></textarea>
+                    </div>
+
+                    <div class="pt-2 border-t border-slate-700/80 space-y-3">
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-200">Encerramento &amp; Assinaturas Institucionais</h3>
+
+                        <div>
+                            <label class="block text-[11px] uppercase tracking-wider text-slate-400 mb-1">Texto de Encerramento e Saudação Final</label>
+                            <textarea id="field-closing-greeting" rows="2" oninput="handleInput()"
+                                class="w-full bg-[#111519] border border-slate-700 focus:border-sky-400 rounded-lg p-2.5 text-xs text-white outline-none transition resize-y">Agradecemos a colaboração e permanecemos à disposição para eventuais esclarecimentos institucionais.
+Atenciosamente,</textarea>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-[11px] uppercase tracking-wider text-slate-400 mb-1">Assinatura Institucional</label>
+                                <input type="text" id="field-inst-name" value="Criminal Investigation Division (CID)" oninput="handleInput()"
+                                    class="w-full bg-[#111519] border border-slate-700 focus:border-sky-400 rounded-lg px-3 py-2 text-xs text-white outline-none transition">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] uppercase tracking-wider text-slate-400 mb-1">Órgão / Setor</label>
+                                <input type="text" id="field-inst-org" value="Federal Bureau of Investigation (FBI) • Setor de Investigação Criminal" oninput="handleInput()"
+                                    class="w-full bg-[#111519] border border-slate-700 focus:border-sky-400 rounded-lg px-3 py-2 text-xs text-white outline-none transition">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-[11px] uppercase tracking-wider text-slate-400 mb-1">Cargo Esquerda</label>
+                                <input type="text" id="field-sign-left-label" value="RESPONSÁVEL PELO RELATÓRIO" oninput="handleInput()"
+                                    class="w-full bg-[#111519] border border-slate-700 focus:border-sky-400 rounded-lg px-3 py-2 text-xs text-white uppercase outline-none transition">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] uppercase tracking-wider text-slate-400 mb-1">Rubrica Esquerda (Auto: Responsável)</label>
+                                <input type="text" id="field-sign-left-name" value="Melissa" oninput="handleInput()"
+                                    class="w-full bg-[#111519] border border-slate-700 focus:border-sky-400 rounded-lg px-3 py-2 text-xs text-white outline-none transition">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-[11px] uppercase tracking-wider text-slate-400 mb-1">Cargo Direita</label>
+                                <input type="text" id="field-sign-right-label" value="COMANDANTE DA UNIDADE (CID)" oninput="handleInput()"
+                                    class="w-full bg-[#111519] border border-slate-700 focus:border-sky-400 rounded-lg px-3 py-2 text-xs text-white uppercase outline-none transition">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] uppercase tracking-wider text-slate-400 mb-1">Chancela / Rubrica Direita</label>
+                                <input type="text" id="field-sign-right-name" value="R. Sterling" oninput="handleInput()"
+                                    class="w-full bg-[#111519] border border-slate-700 focus:border-sky-400 rounded-lg px-3 py-2 text-xs text-white outline-none transition">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-[11px] uppercase tracking-wider text-slate-400 mb-1">Nota Oficial de Comunicação Pública &amp; Sigilo</label>
+                            <textarea id="field-legal-note" rows="2" oninput="handleInput()"
+                                class="w-full bg-[#111519] border border-slate-700 focus:border-sky-400 rounded-lg p-2.5 text-xs text-slate-200 outline-none transition resize-y">Documento destinado à comunicação pública. Os elementos técnicos, depoimentos e demais informações sigilosas permanecem restritos aos autos investigativos.</textarea>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-2 pt-1">
+                            <label class="flex items-center justify-between p-2.5 rounded-lg bg-[#111519] border border-slate-700/80 cursor-pointer">
+                                <span class="text-[11px] text-slate-200">Marca d'Água DOJ/FBI</span>
+                                <input type="checkbox" id="chk-watermark" checked onchange="handleInput()" class="w-4 h-4 accent-sky-400 cursor-pointer">
+                            </label>
+                            <label class="flex items-center justify-between p-2.5 rounded-lg bg-[#111519] border border-slate-700/80 cursor-pointer">
+                                <span class="text-[11px] text-slate-200">Numeração de Páginas</span>
+                                <input type="checkbox" id="chk-page-numbers" checked onchange="handleInput()" class="w-4 h-4 accent-sky-400 cursor-pointer">
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Barra Inferior de Exportação -->
+            <div class="p-4 bg-[#14191e] border-t border-slate-700 space-y-2">
+                <button type="button" onclick="window.print()"
+                    class="w-full py-2.5 px-4 rounded-lg bg-[#232b32] hover:bg-[#2f3a44] border border-slate-500/70 text-white font-semibold text-xs uppercase tracking-widest shadow-lg transition flex items-center justify-center gap-2 cursor-pointer">
+                    <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+                    <span>Imprimir / Salvar PDF (A4)</span>
+                </button>
+
+                <div class="grid grid-cols-2 gap-2">
+                    <button type="button" onclick="exportAllPagesPNG()" id="btn-export-png"
+                        class="py-2 px-3 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600/80 text-slate-200 text-[11px] font-medium uppercase tracking-wider transition flex items-center justify-center gap-1.5 cursor-pointer">
+                        <svg class="w-3.5 h-3.5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                        <span>Baixar PNGs</span>
+                    </button>
+
+                    <button type="button" onclick="copyComunicadoText()"
+                        class="py-2 px-3 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600/80 text-slate-200 text-[11px] font-medium uppercase tracking-wider transition flex items-center justify-center gap-1.5 cursor-pointer">
+                        <svg class="w-3.5 h-3.5 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"/></svg>
+                        <span>Copiar Texto</span>
+                    </button>
+                </div>
+            </div>
+        </aside>
+
+        <!-- ===================================================================== -->
+        <!-- PAINEL DIREITO: PRÉ-VISUALIZAÇÃO MULTIPÁGINAS A4                      -->
+        <!-- ===================================================================== -->
+        <main id="preview-main" class="flex-1 bg-[#0e1216] flex flex-col items-center p-4 sm:p-8 overflow-y-auto">
+            
+            <!-- Barra de Ferramentas de Visualização -->
+            <div id="preview-toolbar" class="w-full max-w-[820px] bg-[#1c232a]/95 border border-slate-700/80 rounded-xl px-4 py-2.5 mb-6 flex flex-wrap items-center justify-between gap-3 shadow-xl backdrop-blur-md sticky top-0 z-10">
+                <div class="flex items-center gap-2.5">
+                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-200">Comunicado Oficial A4</span>
+                    <span id="toolbar-page-count" class="text-[11px] font-fbiMono bg-slate-800 text-sky-300 px-2.5 py-0.5 rounded border border-slate-700">
+                        Total: 1 Página
+                    </span>
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="adjustZoom(-0.1)" class="w-7 h-7 rounded bg-slate-800 hover:bg-slate-700 text-white flex items-center justify-center text-sm font-bold transition cursor-pointer" title="Reduzir Zoom">−</button>
+                    <span id="zoom-display" class="text-xs font-fbiMono text-slate-300 w-12 text-center">85%</span>
+                    <button type="button" onclick="adjustZoom(0.1)" class="w-7 h-7 rounded bg-slate-800 hover:bg-slate-700 text-white flex items-center justify-center text-sm font-bold transition cursor-pointer" title="Aumentar Zoom">+</button>
+                    <button type="button" onclick="fitZoomToScreen()" class="ml-1 px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-[10px] uppercase tracking-wider text-slate-300 border border-slate-700 transition cursor-pointer">
+                        Ajustar Tela
+                    </button>
+                </div>
+            </div>
+
+            <!-- Container das Páginas A4 Renderizadas -->
+            <div id="pages-zoom-container" class="flex flex-col items-center gap-8 origin-top transition-transform duration-200 pb-12">
+                <!-- As folhas A4 são renderizadas dinamicamente aqui -->
+            </div>
+
+        </main>
+    </div>
+
+    <!-- Container Oculto de Medição Exata de Altura -->
+    <div id="measurement-sandbox" aria-hidden="true" style="position: fixed; left: -9999px; top: 0; width: 670px; visibility: hidden; pointer-events: none;"></div>
+
+    <!-- ===================================================================== -->
+    <!-- SCRIPT DE PAGINAÇÃO INTELIGENTE, RENDERIZAÇÃO & EXPORTAÇÃO            -->
+    <!-- ===================================================================== -->
+    <script>
+        const STORAGE_KEY = 'fbi_cid_comunicado_imprensa_v1';
+        let currentZoom = 0.85;
+        let suspectPhotoDataUrl = null;
+        let suspectExtraTraits = []; // { id, label, value }
+        let extraSections = [];      // { id, title, content }
+
+        // =====================================================================
+        // 1. NAVEGAÇÃO DE ABAS E ZOOM
+        // =====================================================================
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+            document.querySelectorAll('.tab-btn').forEach(b => {
+                b.classList.remove('border-sky-400', 'text-white', 'bg-[#1d242b]');
+                b.classList.add('border-transparent', 'text-slate-400');
+            });
+
+            document.getElementById(`tab-panel-${tabName}`).classList.remove('hidden');
+            const activeBtn = document.getElementById(`tab-btn-${tabName}`);
+            activeBtn.classList.remove('border-transparent', 'text-slate-400');
+            activeBtn.classList.add('border-sky-400', 'text-white', 'bg-[#1d242b]');
+        }
+
+        function setClassificacao(val) {
+            document.getElementById('field-classificacao').value = val;
+            handleInput();
+        }
+
+        function adjustZoom(delta) {
+            currentZoom = Math.min(1.3, Math.max(0.38, +(currentZoom + delta).toFixed(2)));
+            applyZoom();
+        }
+
+        function fitZoomToScreen() {
+            const mainEl = document.getElementById('preview-main');
+            const availableWidth = mainEl.clientWidth - 48;
+            if (availableWidth < 794) {
+                currentZoom = Math.max(0.38, +(availableWidth / 794).toFixed(2));
+            } else {
+                currentZoom = 0.86;
+            }
+            applyZoom();
+        }
+
+        function applyZoom() {
+            const container = document.getElementById('pages-zoom-container');
+            container.style.transform = `scale(${currentZoom})`;
+            document.getElementById('zoom-display').textContent = `${Math.round(currentZoom * 100)}%`;
+
+            const sheets = container.querySelectorAll('.a4-sheet');
+            if (sheets.length > 0) {
+                const totalHeight = sheets.length * 1123 + (sheets.length - 1) * 32;
+                const scaledHeight = totalHeight * currentZoom;
+                container.style.marginBottom = `${scaledHeight - totalHeight + 32}px`;
+            }
+        }
+
+        let toastTimer;
+        function showToast(msg) {
+            const toast = document.getElementById('toast-notification');
+            document.getElementById('toast-text').textContent = msg;
+            toast.classList.remove('translate-y-24', 'opacity-0');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.add('translate-y-24', 'opacity-0');
+            }, 3200);
+        }
+
+        // =====================================================================
+        // 2. FOTO DO SUSPEITO, CARACTERÍSTICAS EXTRAS E SEÇÕES COMPLEMENTARES
+        // =====================================================================
+        function handlePhotoUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                suspectPhotoDataUrl = e.target.result;
+                document.getElementById('btn-remove-photo').classList.remove('hidden');
+                document.getElementById('chk-show-photo').checked = true;
+                handleInput();
+                showToast('Fotografia do suspeito anexada ao comunicado.');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function removeSuspectPhoto() {
+            suspectPhotoDataUrl = null;
+            document.getElementById('input-suspect-photo').value = '';
+            document.getElementById('btn-remove-photo').classList.add('hidden');
+            handleInput();
+            showToast('Fotografia removida.');
+        }
+
+        function addSuspectTrait() {
+            const id = 'tr_' + Date.now();
+            suspectExtraTraits.push({ id, label: 'Vestimenta / Observação', value: '' });
+            renderSuspectTraitsEditor();
+            handleInput();
+        }
+
+        function removeSuspectTrait(id) {
+            suspectExtraTraits = suspectExtraTraits.filter(t => t.id !== id);
+            renderSuspectTraitsEditor();
+            handleInput();
+        }
+
+        function updateSuspectTrait(id, key, val) {
+            const tr = suspectExtraTraits.find(t => t.id === id);
+            if (tr) {
+                tr[key] = val;
+                handleInput();
+            }
+        }
+
+        function renderSuspectTraitsEditor() {
+            const container = document.getElementById('suspect-traits-editor');
+            container.innerHTML = '';
+            suspectExtraTraits.forEach(tr => {
+                const row = document.createElement('div');
+                row.className = 'grid grid-cols-[135px_1fr_auto] gap-1.5 items-center bg-[#111519] border border-slate-700/80 rounded-lg p-2';
+                row.innerHTML = `
+                    <input type="text" value="${escapeHtml(tr.label)}" oninput="updateSuspectTrait('${tr.id}', 'label', this.value)" placeholder="Campo"
+                        class="bg-[#181e24] border border-slate-700 rounded px-2 py-1 text-[11px] font-semibold text-sky-300 outline-none">
+                    <input type="text" value="${escapeHtml(tr.value)}" oninput="updateSuspectTrait('${tr.id}', 'value', this.value)" placeholder="Descrição..."
+                        class="bg-[#181e24] border border-slate-700 rounded px-2 py-1 text-[11px] text-white outline-none">
+                    <button type="button" onclick="removeSuspectTrait('${tr.id}')" class="text-xs text-red-400 hover:text-red-300 px-1.5 cursor-pointer">✕</button>
+                `;
+                container.appendChild(row);
+            });
+        }
+
+        function addExtraSection() {
+            const id = 'sec_' + Date.now();
+            extraSections.push({
+                id,
+                title: 'INFORMAÇÕES COMPLEMENTARES DO CASO',
+                content: ''
+            });
+            renderExtraSectionsEditor();
+            handleInput();
+        }
+
+        function removeExtraSection(id) {
+            extraSections = extraSections.filter(s => s.id !== id);
+            renderExtraSectionsEditor();
+            handleInput();
+        }
+
+        function updateExtraSection(id, key, val) {
+            const sec = extraSections.find(s => s.id === id);
+            if (sec) {
+                sec[key] = val;
+                handleInput();
+            }
+        }
+
+        function renderExtraSectionsEditor() {
+            const container = document.getElementById('extra-sections-editor');
+            container.innerHTML = '';
+            extraSections.forEach(sec => {
+                const card = document.createElement('div');
+                card.className = 'p-3 rounded-lg bg-[#111519] border border-slate-700 space-y-2';
+                card.innerHTML = `
+                    <div class="flex items-center justify-between gap-2">
+                        <input type="text" value="${escapeHtml(sec.title)}" oninput="updateExtraSection('${sec.id}', 'title', this.value)"
+                            class="flex-1 bg-[#181e24] border border-slate-700 focus:border-sky-400 rounded px-2.5 py-1 text-xs font-bold uppercase text-sky-300 outline-none">
+                        <button type="button" onclick="removeExtraSection('${sec.id}')" class="text-xs text-red-400 hover:text-red-300 px-1.5 cursor-pointer">✕</button>
+                    </div>
+                    <textarea rows="4" oninput="updateExtraSection('${sec.id}', 'content', this.value)" placeholder="Conteúdo adicional..."
+                        class="w-full bg-[#181e24] border border-slate-700/80 focus:border-sky-400 rounded p-2 text-xs leading-relaxed text-white outline-none resize-y">${escapeHtml(sec.content)}</textarea>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        // =====================================================================
+        // 3. SVG MARCA D'ÁGUA OFICIAL (SELO DOJ / FBI) & RUBRICA
+        // =====================================================================
+        function getOfficialSealSVG() {
+            return `
+            <svg viewBox="0 0 320 320" class="w-[305px] h-[305px] text-[#232b32] opacity-[0.075] select-none pointer-events-none" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <circle cx="160" cy="160" r="146" stroke="currentColor" stroke-width="5" stroke-dasharray="6 4"/>
+                <circle cx="160" cy="160" r="138" stroke="currentColor" stroke-width="3"/>
+                <circle cx="160" cy="160" r="106" stroke="currentColor" stroke-width="2.5"/>
+                <circle cx="160" cy="160" r="100" stroke="currentColor" stroke-width="1"/>
+                <defs>
+                    <path id="topArc" d="M 42,160 A 118,118 0 1,1 278,160" />
+                    <path id="bottomArc" d="M 278,160 A 118,118 0 1,1 42,160" />
+                </defs>
+                <text fill="currentColor" font-family="Oswald, sans-serif" font-size="16" font-weight="700" letter-spacing="4.2">
+                    <textPath href="#topArc" startOffset="50%" text-anchor="middle">DEPARTMENT OF JUSTICE</textPath>
+                </text>
+                <text fill="currentColor" font-family="Oswald, sans-serif" font-size="13.5" font-weight="700" letter-spacing="2.2">
+                    <textPath href="#bottomArc" startOffset="50%" text-anchor="middle">FEDERAL BUREAU OF INVESTIGATION</textPath>
+                </text>
+                <g fill="currentColor">
+                    <polygon points="160,68 162,74 168,74 163,78 165,84 160,80 155,84 157,78 152,74 158,74"/>
+                    <polygon points="122,78 124,83 129,83 125,86 126,91 122,88 118,91 119,86 115,83 120,83"/>
+                    <polygon points="198,78 200,83 205,83 201,86 202,91 198,88 194,91 195,86 191,83 196,83"/>
+                    <polygon points="94,108 96,113 101,113 97,116 98,121 94,118 90,121 91,116 87,113 92,113"/>
+                    <polygon points="226,108 228,113 233,113 229,116 230,121 226,118 222,121 223,116 219,113 224,113"/>
+                    <polygon points="86,152 88,157 93,157 89,160 90,165 86,162 82,165 83,160 79,157 84,157"/>
+                    <polygon points="234,152 236,157 241,157 237,160 238,165 234,162 230,165 231,160 227,157 232,157"/>
+                </g>
+                <path d="M122 112 H198 V162 C198 192 160 214 160 214 C160 214 122 192 122 162 V112 Z" stroke="currentColor" stroke-width="4" fill="currentColor" fill-opacity="0.08"/>
+                <line x1="122" y1="136" x2="198" y2="136" stroke="currentColor" stroke-width="3.5"/>
+                <line x1="138" y1="136" x2="138" y2="194" stroke="currentColor" stroke-width="3"/>
+                <line x1="152" y1="136" x2="152" y2="207" stroke="currentColor" stroke-width="3"/>
+                <line x1="168" y1="136" x2="168" y2="207" stroke="currentColor" stroke-width="3"/>
+                <line x1="182" y1="136" x2="182" y2="194" stroke="currentColor" stroke-width="3"/>
+                <line x1="160" y1="88" x2="160" y2="110" stroke="currentColor" stroke-width="3"/>
+                <line x1="132" y1="95" x2="188" y2="95" stroke="currentColor" stroke-width="2.5"/>
+                <path d="M124 104 Q132 110 140 104" stroke="currentColor" stroke-width="2"/>
+                <path d="M180 104 Q188 110 196 104" stroke="currentColor" stroke-width="2"/>
+                <path d="M98 206 Q160 232 222 206 L216 222 Q160 246 104 222 Z" stroke="currentColor" stroke-width="2.5" fill="currentColor" fill-opacity="0.12"/>
+            </svg>`;
+        }
+
+        function getStylizedSignatureSVG(nameText) {
+            return `
+            <div class="relative inline-flex items-center justify-center">
+                <svg class="w-40 h-11 text-[#232b32] overflow-visible" viewBox="0 0 220 60" fill="none">
+                    <path d="M18 38 C42 12, 86 10, 88 28 C90 44, 48 54, 42 56 C55 48, 108 32, 145 30 C152 20, 156 16, 158 28 C162 22, 168 20, 172 28 C178 24, 195 26, 206 25" 
+                          stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                ${nameText ? `<span class="absolute -bottom-0.5 right-2 font-fbiMono text-[8px] tracking-widest uppercase text-[#232b32]/75">${escapeHtml(nameText)}</span>` : ''}
+            </div>`;
+        }
+
+        // =====================================================================
+        // 4. MEDIÇÃO EXATA DE ALTURA E QUEBRA DE TEXTO MULTIPÁGINAS A4
+        // =====================================================================
+        function measureNarrativeBoxHeight(text, minHeight = 52) {
+            const sandbox = document.getElementById('measurement-sandbox');
+            if (!text || !text.trim()) return minHeight;
+
+            sandbox.innerHTML = `
+                <div class="official-field-box px-3.5 py-2.5 text-[12.2px] leading-[1.55] font-fbiSans text-[#232b32] whitespace-pre-wrap break-words">${escapeHtml(text)}</div>
+            `;
+            return Math.max(minHeight, sandbox.firstElementChild.offsetHeight);
+        }
+
+        function buildSuspectCardHTML(data) {
+            const extraTraitsHTML = data.extraTraits
+                .filter(t => t.label.trim() || t.value.trim())
+                .map(t => `
+                    <div class="bg-[#f2f4f5] border border-[#cfd6dc] px-2.5 py-1.5">
+                        <span class="block text-[9px] font-bold uppercase tracking-[0.12em] text-[#232b32]/65">${escapeHtml(t.label)}</span>
+                        <span class="block text-[11.5px] font-semibold text-[#232b32] mt-0.5">${escapeHtml(t.value)}</span>
+                    </div>
+                `).join('');
+
+            const photoColumnHTML = data.showPhoto ? `
+                <div class="w-[116px] shrink-0 flex flex-col">
+                    <div class="w-[116px] h-[142px] bg-[#dfe4e8] border border-[#b8c1c9] flex flex-col items-center justify-center overflow-hidden relative">
+                        ${data.photoDataUrl 
+                            ? `<img src="${data.photoDataUrl}" alt="Suspeito" class="w-full h-full object-cover">`
+                            : `
+                                <svg class="w-12 h-12 text-[#232b32]/30" fill="currentColor" viewBox="0 0 24 24">
+                                    <path d="M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z"/>
+                                </svg>
+                                <span class="text-[8px] font-fbiMono font-semibold uppercase tracking-widest text-[#232b32]/50 mt-1 text-center px-1">REGISTRO VISUAL<br>CID / FBI</span>
+                            `
+                        }
+                    </div>
+                    <div class="bg-[#232b32] text-white text-[8.5px] font-fbiMono font-semibold tracking-widest uppercase text-center py-1 mt-1">
+                        ID SUSPEITO
+                    </div>
+                </div>
+            ` : '';
+
+            return `
+                <div class="official-field-box px-3.5 py-3 text-[#232b32]">
+                    ${data.intro.trim() ? `<p class="text-[12px] font-medium text-[#232b32]/90 mb-2.5">${escapeHtml(data.intro)}</p>` : ''}
+                    
+                    <div class="flex gap-3.5 items-start">
+                        ${photoColumnHTML}
+                        
+                        <div class="flex-1 min-w-0">
+                            <!-- Cabeçalho Nome + Idade + Status -->
+                            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#232b32]/20 pb-2 mb-2.5">
+                                <div>
+                                    <span class="text-[9px] font-bold uppercase tracking-[0.14em] text-[#232b32]/65 block">NOME COMPLETO E IDADE</span>
+                                    <span class="text-[15px] font-bold uppercase tracking-[0.04em] text-[#232b32]">
+                                        ${escapeHtml(data.name || 'NÃO IDENTIFICADO')}${data.age ? ` <span class="font-semibold text-[12.5px] text-[#232b32]/85">(${escapeHtml(data.age)})</span>` : ''}
+                                    </span>
+                                </div>
+                                ${data.status ? `
+                                    <span class="bg-[#232b32] text-white text-[9.5px] font-bold tracking-[0.13em] uppercase px-2.5 py-1">
+                                        ${escapeHtml(data.status)}
+                                    </span>
+                                ` : ''}
+                            </div>
+
+                            <!-- Grade de Características Físicas -->
+                            <div class="grid grid-cols-2 gap-2 mb-2">
+                                <div class="bg-[#f2f4f5] border border-[#cfd6dc] px-2.5 py-1.5">
+                                    <span class="block text-[9px] font-bold uppercase tracking-[0.12em] text-[#232b32]/65">ALTURA APROXIMADA</span>
+                                    <span class="block text-[11.5px] font-semibold text-[#232b32] mt-0.5">${escapeHtml(data.height || '—')}</span>
+                                </div>
+                                <div class="bg-[#f2f4f5] border border-[#cfd6dc] px-2.5 py-1.5">
+                                    <span class="block text-[9px] font-bold uppercase tracking-[0.12em] text-[#232b32]/65">PESO APROXIMADO</span>
+                                    <span class="block text-[11.5px] font-semibold text-[#232b32] mt-0.5">${escapeHtml(data.weight || '—')}</span>
+                                </div>
+                                <div class="bg-[#f2f4f5] border border-[#cfd6dc] px-2.5 py-1.5">
+                                    <span class="block text-[9px] font-bold uppercase tracking-[0.12em] text-[#232b32]/65">CABELOS</span>
+                                    <span class="block text-[11.5px] font-semibold text-[#232b32] mt-0.5">${escapeHtml(data.hair || '—')}</span>
+                                </div>
+                                <div class="bg-[#f2f4f5] border border-[#cfd6dc] px-2.5 py-1.5">
+                                    <span class="block text-[9px] font-bold uppercase tracking-[0.12em] text-[#232b32]/65">OLHOS</span>
+                                    <span class="block text-[11.5px] font-semibold text-[#232b32] mt-0.5">${escapeHtml(data.eyes || '—')}</span>
+                                </div>
+                                ${extraTraitsHTML}
+                            </div>
+
+                            <!-- Sinais Particulares / Tatuagens -->
+                            ${data.tattoos.trim() ? `
+                                <div class="bg-[#f2f4f5] border-l-[3px] border-l-[#232b32] border border-[#cfd6dc] px-2.5 py-1.5">
+                                    <span class="block text-[9px] font-bold uppercase tracking-[0.12em] text-[#232b32]/75">SINAIS PARTICULARES E TATUAGENS</span>
+                                    <span class="block text-[11.5px] leading-[1.45] font-medium text-[#232b32] mt-0.5 whitespace-pre-wrap">${escapeHtml(data.tattoos)}</span>
+                                </div>
+                            ` : ''}
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function measureSuspectCardHeight(suspectData) {
+            const sandbox = document.getElementById('measurement-sandbox');
+            sandbox.innerHTML = buildSuspectCardHTML(suspectData);
+            return sandbox.firstElementChild.offsetHeight;
+        }
+
+        function splitTextToFitHeight(text, availableHeight, minBoxHeight) {
+            const trimmed = text || '';
+            if (!trimmed.trim()) {
+                return { fitText: '', remainingText: '' };
+            }
+
+            if (measureNarrativeBoxHeight(trimmed, minBoxHeight) <= availableHeight) {
+                return { fitText: trimmed, remainingText: '' };
+            }
+
+            const tokens = trimmed.match(/(\S+\s*|\n+)/g) || [trimmed];
+            let low = 1;
+            let high = tokens.length;
+            let bestCount = 0;
+
+            while (low <= high) {
+                const mid = Math.floor((low + high) / 2);
+                const candidate = tokens.slice(0, mid).join('').trimEnd();
+                const h = measureNarrativeBoxHeight(candidate, 34);
+                if (h <= availableHeight) {
+                    bestCount = mid;
+                    low = mid + 1;
+                } else {
+                    high = mid - 1;
+                }
+            }
+
+            if (bestCount === 0) {
+                return { fitText: null, remainingText: trimmed };
+            }
+
+            const fitText = tokens.slice(0, bestCount).join('').trimEnd();
+            const remainingText = tokens.slice(bestCount).join('').trimStart();
+            return { fitText, remainingText };
+        }
+
+        // =====================================================================
+        // 5. RENDERIZAÇÃO COMPLETA DO COMUNICADO MULTIPÁGINAS A4
+        // =====================================================================
+        function renderComunicado() {
+            const docTitle = document.getElementById('field-doc-title').value || 'COMUNICADO OFICIAL';
+            const docSubtitle = document.getElementById('field-doc-subtitle').value || 'UNIDADE DE INVESTIGATIVA (CID) — COMUNICAÇÃO PÚBLICA';
+            const caso = document.getElementById('field-caso').value;
+            const unidade = document.getElementById('field-unidade').value;
+            const responsavel = document.getElementById('field-responsavel').value;
+            const dataEmissao = document.getElementById('field-data').value;
+            const classificacao = document.getElementById('field-classificacao').value || 'DIVULGAÇÃO PÚBLICA';
+            const saudacao = document.getElementById('field-saudacao').value.trim();
+
+            const sec1 = document.getElementById('field-sec1').value;
+            const sec2 = document.getElementById('field-sec2').value;
+            const sec4 = document.getElementById('field-sec4').value;
+            const alertBox = document.getElementById('field-alert-box').value;
+
+            const showSuspect = document.getElementById('chk-show-suspect').checked;
+            const suspectData = {
+                intro: document.getElementById('field-suspect-intro').value,
+                name: document.getElementById('field-suspect-name').value,
+                age: document.getElementById('field-suspect-age').value,
+                status: document.getElementById('field-suspect-status').value,
+                height: document.getElementById('field-suspect-height').value,
+                weight: document.getElementById('field-suspect-weight').value,
+                hair: document.getElementById('field-suspect-hair').value,
+                eyes: document.getElementById('field-suspect-eyes').value,
+                tattoos: document.getElementById('field-suspect-tattoos').value,
+                showPhoto: document.getElementById('chk-show-photo').checked,
+                photoDataUrl: suspectPhotoDataUrl,
+                extraTraits: suspectExtraTraits
+            };
+
+            const closingGreeting = document.getElementById('field-closing-greeting').value;
+            const instName = document.getElementById('field-inst-name').value;
+            const instOrg = document.getElementById('field-inst-org').value;
+            const signLeftLabel = document.getElementById('field-sign-left-label').value || 'RESPONSÁVEL PELO RELATÓRIO';
+            const signLeftName = document.getElementById('field-sign-left-name').value.trim();
+            const signRightLabel = document.getElementById('field-sign-right-label').value || 'COMANDANTE DA UNIDADE (CID)';
+            const signRightName = document.getElementById('field-sign-right-name').value.trim();
+            const legalNote = document.getElementById('field-legal-note').value;
+
+            const showWatermark = document.getElementById('chk-watermark').checked;
+            const showPageNumbers = document.getElementById('chk-page-numbers').checked;
+
+            // Atualiza contadores
+            document.getElementById('count-sec1').textContent = `${sec1.length} car.`;
+            document.getElementById('count-sec2').textContent = `${sec2.length} car.`;
+            document.getElementById('count-sec4').textContent = `${sec4.length} car.`;
+
+            // Dimensões úteis internas A4 (1123 - 48 moldura - 58 padding = 1017px)
+            const PAGE_INNER_HEIGHT = 1017;
+            const PAGE1_HEADER_HEIGHT = 358 + (saudacao ? 28 : 0);
+            const CONTINUATION_HEADER_HEIGHT = 50;
+            const FOOTER_PAGE_NUM_HEIGHT = showPageNumbers ? 20 : 4;
+            const SECTION_BAR_AND_GAP = 38;
+
+            const pages = [
+                {
+                    pageNum: 1,
+                    blocks: [],
+                    remainingY: Math.max(120, PAGE_INNER_HEIGHT - PAGE1_HEADER_HEIGHT - FOOTER_PAGE_NUM_HEIGHT)
+                }
+            ];
+
+            // Função auxiliar para inserir seção narrativa com quebra automática
+            function appendNarrativeSection(title, text, minHeight = 52) {
+                let remText = text || '';
+                let isContinuation = false;
+
+                while (true) {
+                    let currentPage = pages[pages.length - 1];
+                    const availableForBox = currentPage.remainingY - SECTION_BAR_AND_GAP;
+
+                    if (availableForBox < 54) {
+                        pages.push({
+                            pageNum: pages.length + 1,
+                            blocks: [],
+                            remainingY: PAGE_INNER_HEIGHT - CONTINUATION_HEADER_HEIGHT - FOOTER_PAGE_NUM_HEIGHT
+                        });
+                        currentPage = pages[pages.length - 1];
+                    }
+
+                    const maxBoxHeight = currentPage.remainingY - SECTION_BAR_AND_GAP;
+                    const displayTitle = isContinuation ? `${title} (CONT.)` : title;
+
+                    if (!remText.trim()) {
+                        if (minHeight + SECTION_BAR_AND_GAP > currentPage.remainingY) {
+                            pages.push({
+                                pageNum: pages.length + 1,
+                                blocks: [],
+                                remainingY: PAGE_INNER_HEIGHT - CONTINUATION_HEADER_HEIGHT - FOOTER_PAGE_NUM_HEIGHT
+                            });
+                            currentPage = pages[pages.length - 1];
+                        }
+                        currentPage.blocks.push({
+                            type: 'narrative',
+                            title: displayTitle,
+                            text: '',
+                            minHeight
+                        });
+                        currentPage.remainingY -= (minHeight + SECTION_BAR_AND_GAP);
+                        break;
+                    }
+
+                    const { fitText, remainingText } = splitTextToFitHeight(remText, maxBoxHeight, isContinuation ? 38 : minHeight);
+
+                    if (fitText === null) {
+                        pages.push({
+                            pageNum: pages.length + 1,
+                            blocks: [],
+                            remainingY: PAGE_INNER_HEIGHT - CONTINUATION_HEADER_HEIGHT - FOOTER_PAGE_NUM_HEIGHT
+                        });
+                        continue;
+                    }
+
+                    const usedBoxH = measureNarrativeBoxHeight(fitText, isContinuation ? 38 : minHeight);
+                    currentPage.blocks.push({
+                        type: 'narrative',
+                        title: displayTitle,
+                        text: fitText,
+                        minHeight: isContinuation ? 38 : minHeight
+                    });
+                    currentPage.remainingY -= (usedBoxH + SECTION_BAR_AND_GAP);
+
+                    if (remainingText && remainingText.trim().length > 0) {
+                        remText = remainingText;
+                        isContinuation = true;
+                        pages.push({
+                            pageNum: pages.length + 1,
+                            blocks: [],
+                            remainingY: PAGE_INNER_HEIGHT - CONTINUATION_HEADER_HEIGHT - FOOTER_PAGE_NUM_HEIGHT
+                        });
+                    } else {
+                        break;
+                    }
+                }
+            }
+
+            // 1. Apresentação e Objeto
+            appendNarrativeSection('1. APRESENTAÇÃO E OBJETO DO COMUNICADO', sec1, 56);
+
+            // 2. Dinâmica Preliminar e Evidências
+            appendNarrativeSection('2. DINÂMICA PRELIMINAR E EVIDÊNCIAS PERICIAIS', sec2, 56);
+
+            // 3. Ficha do Suspeito (Bloco íntegro que não quebra no meio)
+            if (showSuspect) {
+                const suspectCardH = measureSuspectCardHeight(suspectData);
+                const totalSuspectBlockH = suspectCardH + SECTION_BAR_AND_GAP;
+                let currentPage = pages[pages.length - 1];
+
+                if (currentPage.remainingY < totalSuspectBlockH) {
+                    pages.push({
+                        pageNum: pages.length + 1,
+                        blocks: [],
+                        remainingY: PAGE_INNER_HEIGHT - CONTINUATION_HEADER_HEIGHT - FOOTER_PAGE_NUM_HEIGHT
+                    });
+                    currentPage = pages[pages.length - 1];
+                }
+
+                currentPage.blocks.push({
+                    type: 'suspect',
+                    title: '3. IDENTIFICAÇÃO E CARACTERÍSTICAS DO SUSPEITO (PROCURADO)',
+                    html: buildSuspectCardHTML(suspectData)
+                });
+                currentPage.remainingY -= totalSuspectBlockH;
+            }
+
+            // 4. Andamento e Solicitação à Imprensa
+            const sec4Title = showSuspect
+                ? '4. ANDAMENTO DAS INVESTIGAÇÕES E SOLICITAÇÃO À IMPRENSA'
+                : '3. ANDAMENTO DAS INVESTIGAÇÕES E SOLICITAÇÃO À IMPRENSA';
+            appendNarrativeSection(sec4Title, sec4, 52);
+
+            // Seções Complementares Extras
+            extraSections.forEach((es, idx) => {
+                const numPrefix = (showSuspect ? 5 : 4) + idx;
+                appendNarrativeSection(`${numPrefix}. ${(es.title || 'INFORMAÇÕES COMPLEMENTARES').toUpperCase()}`, es.content, 48);
+            });
+
+            // Bloco Final: Alerta de Segurança Pública + Encerramento + Assinaturas + Nota Legal
+            const alertH = alertBox.trim() ? measureNarrativeBoxHeight(alertBox, 38) + 14 : 0;
+            const closingBlockH = alertH + 225;
+
+            let lastPage = pages[pages.length - 1];
+            if (lastPage.remainingY < closingBlockH) {
+                pages.push({
+                    pageNum: pages.length + 1,
+                    blocks: [],
+                    remainingY: PAGE_INNER_HEIGHT - CONTINUATION_HEADER_HEIGHT - FOOTER_PAGE_NUM_HEIGHT
+                });
+                lastPage = pages[pages.length - 1];
+            }
+
+            lastPage.blocks.push({
+                type: 'closing',
+                alertBox,
+                closingGreeting,
+                instName,
+                instOrg,
+                signLeftLabel,
+                signLeftName,
+                signRightLabel,
+                signRightName,
+                legalNote
+            });
+
+            // Atualiza contadores na UI
+            const totalPages = pages.length;
+            const pageLabel = totalPages === 1 ? '1 Página A4' : `${totalPages} Páginas A4`;
+            document.getElementById('sidebar-page-badge').textContent = pageLabel;
+            document.getElementById('toolbar-page-count').textContent = `Total: ${totalPages} ${totalPages === 1 ? 'Página' : 'Páginas'}`;
+
+            // Renderiza cada folha A4
+            const container = document.getElementById('pages-zoom-container');
+            container.innerHTML = '';
+
+            pages.forEach((pageObj, idx) => {
+                const isFirst = idx === 0;
+                const sheet = document.createElement('div');
+                sheet.className = 'a4-sheet';
+                sheet.setAttribute('data-page', pageObj.pageNum);
+
+                let headerHTML = '';
+                if (isFirst) {
+                    headerHTML = `
+                        ${showWatermark ? `<div class="absolute -top-4 right-4 pointer-events-none z-0">${getOfficialSealSVG()}</div>` : ''}
+
+                        <!-- Cabeçalho Institucional Oficial (Página 1) -->
+                        <header class="relative z-10">
+                            <div class="flex items-center gap-5">
+                                <div class="font-fbiLogo font-bold text-[66px] leading-[0.86] tracking-[-0.02em] text-[#232b32]">
+                                    FBI
+                                </div>
+                                <div class="w-[1.5px] h-[52px] bg-[#232b32]/65"></div>
+                                <div class="font-fbiSans text-[#232b32]">
+                                    <div class="text-[13px] font-semibold tracking-[0.14em] leading-[1.25] uppercase">
+                                        FEDERAL BUREAU<br>OF INVESTIGATION
+                                    </div>
+                                    <div class="text-[9.5px] font-semibold tracking-[0.16em] text-[#232b32]/85 mt-1.5 uppercase">
+                                        TRUTH &bull; INTEGRITY &bull; JUSTICE
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="mt-4">
+                                <h2 class="font-fbiHeading font-bold text-[34px] leading-[1.04] tracking-[0.03em] text-[#232b32] uppercase">
+                                    ${escapeHtml(docTitle)}
+                                </h2>
+                                <p class="font-fbiSans text-[12px] font-semibold tracking-[0.19em] text-[#232b32]/90 uppercase mt-1">
+                                    ${escapeHtml(docSubtitle)}
+                                </p>
+                            </div>
+
+                            <!-- Linha Divisória Horizontal Grossa -->
+                            <div class="w-full h-[3px] bg-[#232b32] mt-3 mb-2.5"></div>
+                        </header>
+
+                        <!-- Tabela de Metadados do Comunicado -->
+                        <section class="relative z-10 space-y-[5px] mb-3">
+                            <div class="grid grid-cols-[195px_1fr] gap-[9px]">
+                                <div class="bg-[#232b32] text-white text-[10px] font-semibold tracking-[0.13em] uppercase px-3 py-[6px] flex items-center">
+                                    CASO / REFERÊNCIA
+                                </div>
+                                <div class="official-field-box text-[#232b32] text-[11.5px] font-bold tracking-[0.03em] px-3 py-[6px] flex items-center min-h-[27px]">
+                                    ${escapeHtml(caso)}
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-[195px_1fr] gap-[9px]">
+                                <div class="bg-[#232b32] text-white text-[10px] font-semibold tracking-[0.13em] uppercase px-3 py-[6px] flex items-center">
+                                    UNIDADE / SETOR
+                                </div>
+                                <div class="official-field-box text-[#232b32] text-[11.5px] font-medium tracking-[0.02em] px-3 py-[6px] flex items-center min-h-[27px]">
+                                    ${escapeHtml(unidade)}
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-[195px_1fr] gap-[9px]">
+                                <div class="bg-[#232b32] text-white text-[10px] font-semibold tracking-[0.13em] uppercase px-3 py-[6px] flex items-center">
+                                    RESPONSÁVEL / DATA
+                                </div>
+                                <div class="official-field-box text-[#232b32] text-[11.5px] font-medium tracking-[0.03em] px-3 py-[6px] flex items-center justify-between min-h-[27px]">
+                                    <span><strong>Responsável:</strong> ${escapeHtml(responsavel || '—')}</span>
+                                    <span class="font-fbiMono text-[11px] font-semibold">${escapeHtml(dataEmissao)}</span>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-[195px_1fr] gap-[9px]">
+                                <div class="bg-[#232b32] text-white text-[10px] font-semibold tracking-[0.13em] uppercase px-3 py-[6px] flex items-center">
+                                    CLASSIFICAÇÃO
+                                </div>
+                                <div class="official-field-box text-[#232b32] text-[11px] font-bold tracking-[0.15em] uppercase px-3 py-[6px] flex items-center min-h-[27px]">
+                                    ${escapeHtml(classificacao)}
+                                </div>
+                            </div>
+                        </section>
+
+                        ${saudacao ? `
+                            <div class="relative z-10 text-[12.5px] font-semibold text-[#232b32] mb-2.5">
+                                ${escapeHtml(saudacao)}
+                            </div>
+                        ` : ''}
+                    `;
+                } else {
+                    headerHTML = `
+                        ${showWatermark ? `<div class="absolute -top-4 right-4 pointer-events-none z-0">${getOfficialSealSVG()}</div>` : ''}
+
+                        <!-- Cabeçalho Compacto de Continuação (Páginas 2+) -->
+                        <header class="relative z-10 mb-3.5">
+                            <div class="flex items-center justify-between border-b-2 border-[#232b32] pb-2">
+                                <div class="flex items-center gap-2.5">
+                                    <span class="font-fbiLogo font-bold text-xl text-[#232b32] tracking-tight">FBI</span>
+                                    <span class="text-[#232b32]/40">|</span>
+                                    <span class="text-[10.5px] font-bold tracking-[0.15em] text-[#232b32] uppercase">
+                                        ${escapeHtml(docTitle)} — CONTINUAÇÃO
+                                    </span>
+                                </div>
+                                <div class="text-[10px] font-fbiMono font-semibold tracking-widest text-[#232b32]/85 uppercase">
+                                    PÁG. ${pageObj.pageNum} DE ${totalPages}
+                                </div>
+                            </div>
+                        </header>
+                    `;
+                }
+
+                // Renderiza blocos da folha
+                let blocksHTML = '<div class="relative z-10 flex-1 flex flex-col">';
+                pageObj.blocks.forEach(block => {
+                    if (block.type === 'narrative') {
+                        blocksHTML += `
+                            <section class="mb-3">
+                                <div class="bg-[#232b32] text-white text-[11px] font-semibold tracking-[0.14em] uppercase px-3.5 py-[6px]">
+                                    ${escapeHtml(block.title)}
+                                </div>
+                                <div style="min-height: ${block.minHeight}px;" class="official-field-box px-3.5 py-2.5 text-[12.2px] leading-[1.55] text-[#232b32] whitespace-pre-wrap break-words">${escapeHtml(block.text)}</div>
+                            </section>
+                        `;
+                    } else if (block.type === 'suspect') {
+                        blocksHTML += `
+                            <section class="mb-3">
+                                <div class="bg-[#232b32] text-white text-[11px] font-semibold tracking-[0.14em] uppercase px-3.5 py-[6px]">
+                                    ${escapeHtml(block.title)}
+                                </div>
+                                ${block.html}
+                            </section>
+                        `;
+                    } else if (block.type === 'closing') {
+                        blocksHTML += `
+                            ${block.alertBox.trim() ? `
+                                <div class="bg-[#dfe4e8] border-l-[4px] border-l-[#232b32] border border-[#c5cdd4] px-3.5 py-2.5 mb-3 text-[11.8px] leading-[1.5] font-semibold text-[#232b32] whitespace-pre-wrap">
+                                    ${escapeHtml(block.alertBox)}
+                                </div>
+                            ` : ''}
+
+                            <!-- Encerramento, Assinaturas e Nota Institucional -->
+                            <footer class="mt-auto pt-2">
+                                ${block.closingGreeting.trim() ? `
+                                    <div class="text-[12px] leading-[1.48] text-[#232b32] mb-2.5 whitespace-pre-wrap">${escapeHtml(block.closingGreeting)}</div>
+                                ` : ''}
+
+                                <div class="mb-3">
+                                    <div class="text-[12px] font-bold tracking-[0.04em] text-[#232b32]">
+                                        ${escapeHtml(block.instName)}
+                                    </div>
+                                    <div class="text-[11px] font-medium text-[#232b32]/85">
+                                        ${escapeHtml(block.instOrg)}
+                                    </div>
+                                </div>
+
+                                <!-- Linhas de Assinatura -->
+                                <div class="grid grid-cols-2 gap-14 items-end mb-3">
+                                    <div class="text-center">
+                                        <div class="h-8 flex items-end justify-center pb-0.5">
+                                            ${block.signLeftName ? `<span class="font-fbiSign text-[28px] text-[#232b32] leading-none">${escapeHtml(block.signLeftName)}</span>` : ''}
+                                        </div>
+                                        <div class="w-full h-[1.5px] bg-[#232b32]"></div>
+                                        <p class="text-[9px] font-semibold tracking-[0.16em] text-[#232b32] uppercase mt-1">
+                                            ${escapeHtml(block.signLeftLabel)}${block.signLeftName ? ` (${escapeHtml(block.signLeftName)})` : ''}
+                                        </p>
+                                    </div>
+
+                                    <div class="text-center">
+                                        <div class="h-8 flex items-end justify-center pb-0.5">
+                                            ${block.signRightName ? getStylizedSignatureSVG(block.signRightName) : ''}
+                                        </div>
+                                        <div class="w-full h-[1.5px] bg-[#232b32]"></div>
+                                        <p class="text-[9px] font-semibold tracking-[0.16em] text-[#232b32] uppercase mt-1">
+                                            ${escapeHtml(block.signRightLabel)}
+                                        </p>
+                                    </div>
+                                </div>
+
+                                <!-- Nota Oficial de Divulgação Pública e Sigilo -->
+                                ${block.legalNote.trim() ? `
+                                    <div class="bg-[#232b32] text-[#f2f4f5] px-3.5 py-2 text-[10px] leading-[1.4] tracking-[0.03em] text-center">
+                                        ${escapeHtml(block.legalNote)}
+                                    </div>
+                                ` : ''}
+                            </footer>
+                        `;
+                    }
+                });
+                blocksHTML += '</div>';
+
+                const pageFooterHTML = showPageNumbers ? `
+                    <div class="relative z-10 pt-1.5 flex items-center justify-between text-[8.5px] font-fbiMono tracking-[0.16em] text-[#232b32]/60 uppercase">
+                        <span>FBI • CRIMINAL INVESTIGATION DIVISION (CID) • PUBLIC AFFAIRS</span>
+                        <span>PÁGINA ${pageObj.pageNum} DE ${totalPages}</span>
+                    </div>
+                ` : '';
+
+                sheet.innerHTML = `
+                    <div class="a4-inner-page official-paper-texture">
+                        ${headerHTML}
+                        ${blocksHTML}
+                        ${pageFooterHTML}
+                    </div>
+                `;
+
+                container.appendChild(sheet);
+            });
+
+            applyZoom();
+        }
+
+        // =====================================================================
+        // 6. PERSISTÊNCIA LOCAL E MODELO PADRÃO CHARLES WHITMORE
+        // =====================================================================
+        function handleInput() {
+            renderComunicado();
+            saveToLocalStorage();
+        }
+
+        function saveToLocalStorage() {
+            try {
+                const state = {
+                    docTitle: document.getElementById('field-doc-title').value,
+                    docSubtitle: document.getElementById('field-doc-subtitle').value,
+                    caso: document.getElementById('field-caso').value,
+                    unidade: document.getElementById('field-unidade').value,
+                    responsavel: document.getElementById('field-responsavel').value,
+                    data: document.getElementById('field-data').value,
+                    classificacao: document.getElementById('field-classificacao').value,
+                    saudacao: document.getElementById('field-saudacao').value,
+                    sec1: document.getElementById('field-sec1').value,
+                    sec2: document.getElementById('field-sec2').value,
+                    extraSections,
+                    showSuspect: document.getElementById('chk-show-suspect').checked,
+                    suspectIntro: document.getElementById('field-suspect-intro').value,
+                    suspectName: document.getElementById('field-suspect-name').value,
+                    suspectAge: document.getElementById('field-suspect-age').value,
+                    suspectStatus: document.getElementById('field-suspect-status').value,
+                    suspectHeight: document.getElementById('field-suspect-height').value,
+                    suspectWeight: document.getElementById('field-suspect-weight').value,
+                    suspectHair: document.getElementById('field-suspect-hair').value,
+                    suspectEyes: document.getElementById('field-suspect-eyes').value,
+                    suspectTattoos: document.getElementById('field-suspect-tattoos').value,
+                    showPhoto: document.getElementById('chk-show-photo').checked,
+                    suspectExtraTraits,
+                    sec4: document.getElementById('field-sec4').value,
+                    alertBox: document.getElementById('field-alert-box').value,
+                    closingGreeting: document.getElementById('field-closing-greeting').value,
+                    instName: document.getElementById('field-inst-name').value,
+                    instOrg: document.getElementById('field-inst-org').value,
+                    signLeftLabel: document.getElementById('field-sign-left-label').value,
+                    signLeftName: document.getElementById('field-sign-left-name').value,
+                    signRightLabel: document.getElementById('field-sign-right-label').value,
+                    signRightName: document.getElementById('field-sign-right-name').value,
+                    legalNote: document.getElementById('field-legal-note').value,
+                    showWatermark: document.getElementById('chk-watermark').checked,
+                    showPageNumbers: document.getElementById('chk-page-numbers').checked
+                };
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            } catch (e) {
+                console.warn('Erro ao salvar estado:', e);
+            }
+        }
+
+        function loadFromLocalStorage() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return false;
+                const s = JSON.parse(raw);
+
+                document.getElementById('field-doc-title').value = s.docTitle || 'COMUNICADO OFICIAL';
+                document.getElementById('field-doc-subtitle').value = s.docSubtitle || 'UNIDADE DE INVESTIGATIVA (CID) — COMUNICAÇÃO PÚBLICA';
+                document.getElementById('field-caso').value = s.caso || '';
+                document.getElementById('field-unidade').value = s.unidade || '';
+                document.getElementById('field-responsavel').value = s.responsavel || '';
+                document.getElementById('field-data').value = s.data || '';
+                document.getElementById('field-classificacao').value = s.classificacao || '';
+                document.getElementById('field-saudacao').value = s.saudacao || '';
+                document.getElementById('field-sec1').value = s.sec1 || '';
+                document.getElementById('field-sec2').value = s.sec2 || '';
+                extraSections = Array.isArray(s.extraSections) ? s.extraSections : [];
+
+                document.getElementById('chk-show-suspect').checked = s.showSuspect !== false;
+                document.getElementById('field-suspect-intro').value = s.suspectIntro || '';
+                document.getElementById('field-suspect-name').value = s.suspectName || '';
+                document.getElementById('field-suspect-age').value = s.suspectAge || '';
+                document.getElementById('field-suspect-status').value = s.suspectStatus || '';
+                document.getElementById('field-suspect-height').value = s.suspectHeight || '';
+                document.getElementById('field-suspect-weight').value = s.suspectWeight || '';
+                document.getElementById('field-suspect-hair').value = s.suspectHair || '';
+                document.getElementById('field-suspect-eyes').value = s.suspectEyes || '';
+                document.getElementById('field-suspect-tattoos').value = s.suspectTattoos || '';
+                document.getElementById('chk-show-photo').checked = s.showPhoto !== false;
+                suspectExtraTraits = Array.isArray(s.suspectExtraTraits) ? s.suspectExtraTraits : [];
+
+                document.getElementById('field-sec4').value = s.sec4 || '';
+                document.getElementById('field-alert-box').value = s.alertBox || '';
+                document.getElementById('field-closing-greeting').value = s.closingGreeting || '';
+                document.getElementById('field-inst-name').value = s.instName || '';
+                document.getElementById('field-inst-org').value = s.instOrg || '';
+                document.getElementById('field-sign-left-label').value = s.signLeftLabel || '';
+                document.getElementById('field-sign-left-name').value = s.signLeftName || '';
+                document.getElementById('field-sign-right-label').value = s.signRightLabel || '';
+                document.getElementById('field-sign-right-name').value = s.signRightName || '';
+                document.getElementById('field-legal-note').value = s.legalNote || '';
+                document.getElementById('chk-watermark').checked = s.showWatermark !== false;
+                document.getElementById('chk-page-numbers').checked = s.showPageNumbers !== false;
+
+                renderExtraSectionsEditor();
+                renderSuspectTraitsEditor();
+                return true;
+            } catch (e) {
+                return false;
+            }
+        }
+
+        function resetToWhitmoreTemplate() {
+            document.getElementById('field-doc-title').value = 'COMUNICADO OFICIAL';
+            document.getElementById('field-doc-subtitle').value = 'UNIDADE DE INVESTIGATIVA (CID) — COMUNICAÇÃO PÚBLICA';
+            document.getElementById('field-caso').value = 'Homicídio de Charles Whitmore — Biscayne Bank (18/11/2026)';
+            document.getElementById('field-unidade').value = 'Criminal Investigation Division (CID) — Setor de Investigação Criminal';
+            document.getElementById('field-responsavel').value = 'Melissa';
+            document.getElementById('field-data').value = '22 de Novembro de 2026';
+            document.getElementById('field-classificacao').value = 'DIVULGAÇÃO PÚBLICA / IMPRENSA';
+            document.getElementById('field-saudacao').value = 'Prezada responsável pela redação,';
+
+            document.getElementById('field-sec1').value = 
+`O Federal Bureau of Investigation (FBI), por meio da Criminal Investigation Division (CID), encaminha para divulgação pública o comunicado referente à investigação do homicídio de Charles Whitmore, ocorrido em 18 de novembro de 2026, nas dependências do Biscayne Bank.
+
+Após a realização das diligências iniciais, coleta de depoimentos, análise de registros audiovisuais e exames médico-legais e laboratoriais, as equipes investigativas conseguiram estabelecer a dinâmica preliminar do crime e identificar o indivíduo apontado como responsável pelo homicídio.`;
+
+            document.getElementById('field-sec2').value = 
+`A vítima, Charles Whitmore, morreu em decorrência de traumatismo cranioencefálico grave. Durante os trabalhos periciais, foi apreendido um martelo contendo vestígios de sangue humano geneticamente compatíveis com a vítima. As gravações internas do estabelecimento também permitiram documentar a agressão e a retirada de um dispositivo de armazenamento pertencente a Whitmore.`;
+
+            document.getElementById('chk-show-suspect').checked = true;
+            document.getElementById('field-suspect-intro').value = 'No decorrer da investigação, o suspeito foi identificado como Andrew Varkov, de 19 anos, com as seguintes características físicas:';
+            document.getElementById('field-suspect-name').value = 'Andrew Varkov';
+            document.getElementById('field-suspect-age').value = '19 anos';
+            document.getElementById('field-suspect-status').value = 'PROCURADO • SUSPEITO IDENTIFICADO';
+            document.getElementById('field-suspect-height').value = '1,77 m a 1,79 m';
+            document.getElementById('field-suspect-weight').value = '73 kg';
+            document.getElementById('field-suspect-hair').value = 'Castanhos escuros';
+            document.getElementById('field-suspect-eyes').value = 'Castanhos';
+            document.getElementById('field-suspect-tattoos').value = 'Tatuagens extensas, principalmente no braço e ombro esquerdos, além do antebraço e ombro direitos.';
+            document.getElementById('chk-show-photo').checked = true;
+
+            document.getElementById('field-sec4').value = 
+`As informações de identificação foram encaminhadas às unidades competentes para as providências de localização e demais procedimentos legais.
+
+O FBI informa que as investigações permanecem em andamento, especialmente quanto à localização do suspeito, à recuperação do dispositivo de armazenamento subtraído e ao esclarecimento da motivação do homicídio.
+
+Solicitamos a divulgação das informações acima, incluindo a identificação e as características físicas do indivíduo, a fim de ampliar o alcance das informações junto ao público e, caso necessário, possibilitar o recebimento de informações relevantes para as autoridades.`;
+
+            document.getElementById('field-alert-box').value = 
+`Qualquer informação que possa contribuir para a localização do suspeito ou para o esclarecimento do caso deverá ser encaminhada diretamente às autoridades policiais competentes. A população não deverá tentar abordar ou confrontar o indivíduo.`;
+
+            document.getElementById('field-closing-greeting').value = 
+`Agradecemos a colaboração e permanecemos à disposição para eventuais esclarecimentos institucionais.
+Atenciosamente,`;
+            document.getElementById('field-inst-name').value = 'Criminal Investigation Division (CID)';
+            document.getElementById('field-inst-org').value = 'Federal Bureau of Investigation (FBI) • Setor de Investigação Criminal';
+            document.getElementById('field-sign-left-label').value = 'RESPONSÁVEL PELO RELATÓRIO';
+            document.getElementById('field-sign-left-name').value = 'Melissa';
+            document.getElementById('field-sign-right-label').value = 'COMANDANTE DA UNIDADE (CID)';
+            document.getElementById('field-sign-right-name').value = 'R. Sterling';
+            document.getElementById('field-legal-note').value = 'Documento destinado à comunicação pública. Os elementos técnicos, depoimentos e demais informações sigilosas permanecem restritos aos autos investigativos.';
+
+            extraSections = [];
+            suspectExtraTraits = [];
+            renderExtraSectionsEditor();
+            renderSuspectTraitsEditor();
+            handleInput();
+            showToast('Comunicado oficial do Caso Charles Whitmore restaurado!');
+        }
+
+        function clearAllFields() {
+            document.getElementById('field-caso').value = '';
+            document.getElementById('field-responsavel').value = '';
+            document.getElementById('field-data').value = '';
+            document.getElementById('field-saudacao').value = 'Prezada responsável pela redação,';
+            document.getElementById('field-sec1').value = '';
+            document.getElementById('field-sec2').value = '';
+            document.getElementById('field-suspect-name').value = '';
+            document.getElementById('field-suspect-age').value = '';
+            document.getElementById('field-suspect-height').value = '';
+            document.getElementById('field-suspect-weight').value = '';
+            document.getElementById('field-suspect-hair').value = '';
+            document.getElementById('field-suspect-eyes').value = '';
+            document.getElementById('field-suspect-tattoos').value = '';
+            document.getElementById('field-sec4').value = '';
+            document.getElementById('field-alert-box').value = '';
+            document.getElementById('field-sign-left-name').value = '';
+            removeSuspectPhoto();
+            extraSections = [];
+            suspectExtraTraits = [];
+            renderExtraSectionsEditor();
+            renderSuspectTraitsEditor();
+            handleInput();
+            showToast('Todos os campos foram limpos.');
+        }
+
+        // =====================================================================
+        // 7. EXPORTAÇÃO PNG ALTA RESOLUÇÃO & CÓPIA DE TEXTO FORMATADO
+        // =====================================================================
+        async function exportAllPagesPNG() {
+            const btn = document.getElementById('btn-export-png');
+            const originalHTML = btn.innerHTML;
+            const zoomContainer = document.getElementById('pages-zoom-container');
+            const sheets = document.querySelectorAll('.a4-sheet');
+
+            if (!sheets.length) return;
+
+            try {
+                btn.disabled = true;
+                btn.innerHTML = `<span class="animate-pulse">Gerando ${sheets.length} PNG(s)...</span>`;
+
+                const savedTransform = zoomContainer.style.transform;
+                const savedMargin = zoomContainer.style.marginBottom;
+                zoomContainer.style.transform = 'scale(1)';
+                zoomContainer.style.marginBottom = '0px';
+
+                await document.fonts.ready;
+
+                for (let i = 0; i < sheets.length; i++) {
+                    const canvas = await html2canvas(sheets[i], {
+                        scale: 2,
+                        useCORS: true,
+                        backgroundColor: '#232b32',
+                        logging: false
+                    });
+
+                    const link = document.createElement('a');
+                    link.download = `Comunicado_FBI_CID_Pagina_${i + 1}_de_${sheets.length}.png`;
+                    link.href = canvas.toDataURL('image/png', 1.0);
+                    link.click();
+
+                    if (sheets.length > 1) {
+                        await new Promise(r => setTimeout(r, 350));
+                    }
+                }
+
+                zoomContainer.style.transform = savedTransform;
+                zoomContainer.style.marginBottom = savedMargin;
+
+                showToast(`${sheets.length} página(s) exportada(s) em PNG de alta resolução!`);
+            } catch (err) {
+                console.error(err);
+                showToast('Erro ao gerar PNG. Utilize "Imprimir / Salvar PDF (A4)".');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = originalHTML;
+            }
+        }
+
+        function copyComunicadoText() {
+            const saudacao = document.getElementById('field-saudacao').value.trim();
+            const sec1 = document.getElementById('field-sec1').value.trim();
+            const sec2 = document.getElementById('field-sec2').value.trim();
+            const showSuspect = document.getElementById('chk-show-suspect').checked;
+            const suspectIntro = document.getElementById('field-suspect-intro').value.trim();
+            const height = document.getElementById('field-suspect-height').value.trim();
+            const weight = document.getElementById('field-suspect-weight').value.trim();
+            const hair = document.getElementById('field-suspect-hair').value.trim();
+            const eyes = document.getElementById('field-suspect-eyes').value.trim();
+            const tattoos = document.getElementById('field-suspect-tattoos').value.trim();
+            const sec4 = document.getElementById('field-sec4').value.trim();
+            const alertBox = document.getElementById('field-alert-box').value.trim();
+            const closingGreeting = document.getElementById('field-closing-greeting').value.trim();
+            const instName = document.getElementById('field-inst-name').value.trim();
+            const instOrg = document.getElementById('field-inst-org').value.trim();
+            const resp = document.getElementById('field-responsavel').value.trim();
+            const legalNote = document.getElementById('field-legal-note').value.trim();
+
+            let suspectBlock = '';
+            if (showSuspect) {
+                suspectBlock = `\n${suspectIntro}\n- Altura aproximada: ${height};\n- Peso aproximado: ${weight};\n- Cabelos: ${hair};\n- Olhos: ${eyes};\n- Sinais particulares: ${tattoos}\n`;
+            }
+
+            let extrasBlock = '';
+            extraSections.forEach(es => {
+                if (es.content.trim()) {
+                    extrasBlock += `\n${es.title.toUpperCase()}\n${es.content.trim()}\n`;
+                }
+            });
+
+            const fullText = 
+`${saudacao}
+
+${sec1}
+
+${sec2}
+${suspectBlock}
+${sec4}
+${extrasBlock}
+${alertBox}
+
+${closingGreeting}
+
+${instName}
+${instOrg}
+Responsável pelo relatório: ${resp}
+
+${legalNote}`;
+
+            const ta = document.createElement('textarea');
+            ta.value = fullText;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+
+            try {
+                document.execCommand('copy');
+                showToast('Comunicado completo copiado para envio à redação!');
+            } catch (e) {
+                showToast('Não foi possível copiar o texto.');
+            } finally {
+                document.body.removeChild(ta);
+            }
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        // Inicialização
+        window.addEventListener('DOMContentLoaded', () => {
+            const restored = loadFromLocalStorage();
+            if (!restored) {
+                resetToWhitmoreTemplate();
+            } else {
+                renderComunicado();
+            }
+            fitZoomToScreen();
+        });
+
+        window.addEventListener('resize', () => {
+            if (window.innerWidth < 1024) {
+                fitZoomToScreen();
+            }
+        });
+    </script>
+</body>
+</html>
